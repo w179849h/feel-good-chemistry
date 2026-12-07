@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feel-Good Chemistry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a one-screen tool. Molecule rail on the left, 3D stage in the middle, future + opposite rail on the right. */
+:root{
+  --bg:#F2F3EF; --panel:#FBFBF9; --fg:#1C2220; --muted:#5D6762; --line:#D8DCD5;
+  --accent:#2C6B5A; --accent-ink:#FFFFFF; --stage:#E6E9E3;
+  --warn:#7A6A4F; --warn-bg:#F1EEE7;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1B211F; --fg:#E7ECE9; --muted:#9AA49F; --line:#2E3633;
+  --accent:#6FC0A6; --accent-ink:#0E1513; --stage:#0F1412;
+  --warn:#C4B28E; --warn-bg:#23211C; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1B211F; --fg:#E7ECE9; --muted:#9AA49F; --line:#2E3633;
+  --accent:#6FC0A6; --accent-ink:#0E1513; --stage:#0F1412;
+  --warn:#C4B28E; --warn-bg:#23211C; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.app{height:100%;display:grid;grid-template-columns:320px minmax(0,1fr) 360px}
+.rail{background:var(--panel);overflow-y:auto;padding:20px 18px 24px;display:flex;flex-direction:column;gap:18px;min-height:0}
+.rail.left{border-right:1px solid var(--line)}
+.rail.right{border-left:1px solid var(--line)}
+h1{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.15;margin:0}
+.sub{color:var(--muted);margin:4px 0 0;font-size:13px}
+.label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mod{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:1px;min-width:0}
+.mod b{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px}
+.mod b i{width:8px;height:8px;border-radius:50%;flex:none}
+.mod span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.mod[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mod:focus-visible,.btn:focus-visible,.seg button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:500;padding:7px 8px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-weight:500;padding:7px 12px;border-radius:8px;cursor:pointer}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px} .checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:0}
+.stats dt{color:var(--muted)} .stats dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.nick{font-family:var(--f-mono);font-size:12px;color:var(--accent);margin:3px 0 8px}
+.text{margin:0}
+ul.does{margin:0;padding-left:18px} ul.does li{margin:2px 0}
+.verdict{border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);background:var(--warn-bg)}
+.verdict b{font-family:var(--f-display);font-size:18px;font-weight:700;color:var(--warn);line-height:1.2}
+.signals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.signals li{font-size:13px;padding-left:16px;position:relative}
+.signals li::before{content:"→";position:absolute;left:0;color:var(--warn)}
+.cards{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.card{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 11px;display:grid;grid-template-columns:26px 1fr;gap:2px 8px}
+.card .em{font-size:18px;line-height:1.3;grid-row:span 3}
+.card b{font-weight:600;font-size:13px}
+.card .space{font-family:var(--f-mono);font-size:11px;color:var(--accent)}
+.card p{margin:0;font-size:12.5px;color:var(--muted)}
+.why{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--bg);border-radius:8px;padding:11px 13px}
+.why .text{font-size:13.5px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.tags span{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 9px}
+.tags span.off{color:var(--muted);border-style:dashed}
+.stage{position:relative;background:var(--stage);min-width:0;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hint{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.hint span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;max-width:60ch}
+.legend{position:absolute;top:10px;left:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px;pointer-events:none;max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.18)}
+.orbit{position:absolute;top:12px;right:12px;font-size:12px;color:var(--muted);pointer-events:none}
+@media (max-width:1100px){
+  .app{height:auto;grid-template-columns:1fr}
+  .stage{order:-1;height:60vh}
+  .rail{overflow:visible}
+  .rail.left,.rail.right{border:0;border-top:1px solid var(--line)}
+  .orbit{display:none}
+}
+/* Embed mode (?embed): just the molecule, picker and project note – fits any iframe size */
+.emb{position:absolute;inset:0;pointer-events:none;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.emb > *{pointer-events:auto}
+.emb-pick{display:flex;flex-wrap:wrap;gap:5px}
+.emb-pick button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12.5px;font-weight:500;padding:5px 10px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.emb-pick button i{width:7px;height:7px;border-radius:50%}
+.emb-pick button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.emb-card{align-self:flex-start;max-width:min(400px,100%);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px}
+.emb-card h2{font-size:18px}
+.emb-card .nick{margin:2px 0 6px}
+.emb-card p{margin:0;font-size:12.5px;line-height:1.45}
+.emb-card .tags{margin-top:7px}
+.emb-style{position:absolute;top:10px;right:10px;font-size:12px}
+.emb-style button{padding:4px 8px}
+html.embed,html.embed body{height:100%;overflow:hidden;background:var(--stage)}
+.embed .app{display:block;height:100%}
+.embed .rail,.embed .orbit,.embed .hint{display:none}
+.embed .stage{height:100%}
+.embed .legend{top:auto;left:auto;right:10px;bottom:10px;font-size:11px;padding:5px 8px}
+.embed.notext .emb-card{display:none}
+@media (max-width:620px),(max-height:460px){ #embPick{max-width:none!important} .embed .emb-card p{display:none} .embed .legend{display:none} .emb-style{display:none} }
+@media (max-width:420px){ .emb-pick button{font-size:11.5px;padding:4px 8px} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail left">
+    <div>
+      <h1>Feel-Good Chemistry</h1>
+      <p class="sub">Turn the body's pleasure &amp; happiness messengers in 3D, see how AI and screens could pull on them, and find their opposite in activities and spaces.</p>
+    </div>
+    <div>
+      <div class="label">Molecule</div>
+      <div class="mods" id="picker"></div>
+    </div>
+    <div>
+      <div class="label" id="kind"></div>
+      <h2 id="name"></h2>
+      <div class="nick" id="nick"></div>
+      <p class="text" id="what"></p>
+    </div>
+    <div class="why">
+      <div class="label">Why it's in Dopamine Farm</div>
+      <p class="text" id="why"></p>
+      <div class="tags" id="spaces"></div>
+    </div>
+    <div>
+      <div class="label">What it does</div>
+      <ul class="does" id="does"></ul>
+    </div>
+    <div>
+      <div class="label">Molecule facts</div>
+      <dl class="stats"><dt>Formula</dt><dd id="formula"></dd><dt>Atoms shown</dt><dd id="atomcount"></dd></dl>
+      <p class="note" style="margin-top:8px"><b>Made in:</b> <span id="made"></span></p>
+    </div>
+    <div>
+      <div class="label">Display</div>
+      <div class="seg" id="style"><button data-s="ball" aria-pressed="true">Bubbles</button><button data-s="fill" aria-pressed="false">Foam</button><button data-s="stick" aria-pressed="false">Sticks</button></div>
+      <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="hyd" checked> Hydrogens</label><label><input type="checkbox" id="spin" checked> Auto-rotate</label></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="reset">Reset view</button></div>
+    </div>
+    <p class="note">Educational tool, not medical advice. The 3D shapes are computed in your browser from each molecule's connectivity (bond lengths, angles, flat rings, peptide-bond geometry): realistic, but not measured conformations. Big flexible molecules like oxytocin and anandamide fold into many shapes in the body. The future texts are informed speculation: research mostly shows associations, not that screens or AI drain or damage these chemicals.</p>
+  </aside>
+
+  <main class="stage" id="stage">
+    <canvas id="view" aria-label="Interactive 3D molecule viewer"></canvas>
+    <div class="legend"><span><i style="background:#8c9494"></i>Carbon</span><span><i style="background:#eeeeea"></i>Hydrogen</span><span><i style="background:#d18c82"></i>Oxygen</span><span><i style="background:#85a1c7"></i>Nitrogen</span><span><i style="background:#d4bf85"></i>Sulphur</span></div>
+    <div class="orbit">Drag to orbit · scroll or pinch to zoom</div>
+    <div class="hint"><span id="hint"></span></div>
+    <div class="emb" id="emb" hidden>
+      <div class="emb-pick" id="embPick" style="max-width:calc(100% - 240px)"></div>
+      <div class="emb-card"><h2 id="embName"></h2><div class="nick" id="embNick"></div><p id="embWhy"></p><div class="tags" id="embTags"></div></div>
+    </div>
+    <div class="seg emb-style" id="embStyle" hidden><button data-s="ball" aria-pressed="true">Bubbles</button><button data-s="fill" aria-pressed="false">Foam</button><button data-s="stick" aria-pressed="false">Sticks</button></div>
+  </main>
+
+  <aside class="rail right">
+    <div>
+      <div class="label">Future pressure</div>
+      <h2>How could AI &amp; screens affect this system?</h2>
+    </div>
+    <div class="seg" id="tabs"><button data-t="ai" aria-pressed="true">Supervising AI</button><button data-t="screens" aria-pressed="false">Screens</button></div>
+    <div class="verdict"><b id="ftitle"></b><span id="ftext"></span></div>
+    <div>
+      <div class="label">Watch for</div>
+      <ul class="signals" id="fsignals"></ul>
+    </div>
+    <p class="note" id="caution"></p>
+    <div style="border-top:1px solid var(--line);padding-top:14px">
+      <div class="label">The opposite · activities &amp; spaces</div>
+      <p class="note" id="oppintro"></p>
+      <div class="cards" id="cards"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(()=>{
+/* ------------------------------------------------------------------
+   CONTENT
+------------------------------------------------------------------ */
+const DB=[
+{key:'dopamine',project:{why:`Dopamine is the reason for the project's name. In 2045 much of daily work may be supervising AI agents, and phones hand out dopamine fast and for nothing. The bridge does not try to remove dopamine – it slows it down. Its spaces give rewards you earn over days and weeks by growing, building and making: the “slower dopamine” part of the programme.`,spaces:['Urban farm', 'Workshop', 'Self-build yard', 'Studio'],support:false},short:'wanting · drive',name:'Dopamine',nick:'The “wanting” chemical',kind:'Neurotransmitter · catecholamine',accent:'#c4a27a',
+ smiles:'NCCc1ccc(O)c(O)c1',
+ what:'A small messenger that makes you want things and go after them. It spikes when something is better than expected and teaches the brain what is worth repeating. It is more about anticipation and drive than about pleasure itself.',
+ does:['Drives motivation and the urge to seek a reward','Learning from outcomes (“that worked – do it again”)','Smooth movement (lost in Parkinson’s disease)','Focus and curiosity'],
+ made:'Midbrain (ventral tegmental area & substantia nigra), sent to the striatum and prefrontal cortex',
+ ai:{title:'Supervising AI assistants',text:'If work turns into watching agents do the tasks, the natural effort loop – plan, try, struggle, succeed – shrinks to “approve or reject”. The reward arrives without your own effort, and refreshing a dashboard to see whether an agent finished works like a slot machine: unpredictable, frequent little payoffs.',
+  signals:['Wanting the next result more than enjoying the work','Fewer self-earned wins, so less sense of “I did this”','Constant checking on agents, even off-hours']},
+ screens:{title:'Feeds, likes & notifications',text:'Infinite scroll, autoplay and notifications deliver rewards at unpredictable moments – the pattern that most strongly trains a checking habit. Slow, real-world goals can start to feel dull next to them.',
+  signals:['Reaching for the phone without deciding to','Hard to start slow tasks with delayed payoff','Novelty-seeking, short attention bursts']},
+ caution:'There is no good evidence that ordinary screen use “burns out” or permanently depletes dopamine. The concern is habit learning, not a chemical running dry.',
+ oppIntro:'Swap instant, unpredictable rewards for slow, effortful ones that you earn with your own hands and body.',
+ opposite:[
+  {em:'🧗',name:'Bouldering',space:'Climbing hall / boulder park',why:'A clear problem, many failed attempts, then a real “I did it”. The reward is earned and felt in the body.'},
+  {em:'🌱',name:'Growing food',space:'Allotment / community garden',why:'Weeks between sowing and harvest – trains patience and gives a reward you cannot speed up.'},
+  {em:'🪚',name:'Making & repairing',space:'Makerspace / wood workshop',why:'Materials resist, mistakes are visible, progress is tangible. Effort and reward stay connected.'},
+  {em:'🎻',name:'Learning an instrument',space:'Music practice rooms',why:'Slow skill growth with small, honest improvements – no shortcut, no infinite feed.'},
+  {em:'🥾',name:'Long-distance walking',space:'Trails & pilgrimage routes',why:'A distant goal reached step by step; the payoff comes hours or days later.'},
+  {em:'♟️',name:'Strategy games in person',space:'Chess / board-game café',why:'Planning and judgement you do yourself, with a real opponent across the table.'}]},
+
+{key:'serotonin',project:{why:`Chosen because serotonin depends on daylight, rhythm and sleep – exactly what an indoor, screen-lit, always-on day takes away. The bridge stands in open light over the dock water, so these spaces are about sun, plants, seasons and a daily rhythm that has a clear end.`,spaces:['Daylight deck', 'Garden', 'Floating forest', 'Winter garden'],support:false},short:'content · calm',name:'Serotonin',nick:'The “enough / content” chemical',kind:'Neurotransmitter · monoamine',accent:'#8fb3a5',
+ smiles:'NCCc1c[nH]c2ccc(O)cc12',
+ what:'A messenger linked to calm contentment, mood stability and patience – the feeling that things are okay as they are. It is also the raw material for melatonin, the sleep hormone, and most of the body\'s serotonin is actually in the gut.',
+ does:['Stabilises mood and helps control impulses','Supports the sleep–wake rhythm (turned into melatonin at night)','Appetite and digestion','Social confidence and status feelings'],
+ made:'Raphe nuclei in the brainstem; about 90 % of the body\'s serotonin is made in the gut',
+ ai:{title:'Supervising AI assistants',text:'Agents that never sleep can stretch the workday with no natural end: one more review, one more approval. Long indoor desk days mean less daylight and movement, which are tied to serotonin. And if your value at work shifts from your own skill to “managing machines”, the sense of competence and status may feel less solid.',
+  signals:['No clear “done for today” moment','Days spent indoors in screen light','Feeling replaceable or less capable']},
+ screens:{title:'Comparison & late-night light',text:'Social feeds invite constant comparison with curated lives, which can undermine the feeling of “enough”. Late-night use pushes back sleep, disturbing the rhythm in which serotonin is turned into melatonin.',
+  signals:['Feeling behind after scrolling','Later and shorter sleep','Restless mood, irritability']},
+ caution:'Serotonin is not simply a “happiness chemical” and depression is not just low serotonin. Screens have not been shown to lower serotonin directly; routines, light and sleep are the more likely paths.',
+ oppIntro:'Bring back daylight, rhythm, rest and a sense of enough.',
+ opposite:[
+  {em:'☀️',name:'Morning daylight walks',space:'Sunlit promenades & parks',why:'Bright outdoor light in the morning anchors the body clock and is linked to higher serotonin turnover.'},
+  {em:'🏊',name:'Outdoor swimming',space:'Lido / natural swimming pond',why:'Daylight, rhythmic movement and water – calming and hard to combine with a phone.'},
+  {em:'🌳',name:'Forest bathing',space:'Urban forest / green corridor',why:'Slow walking among trees; associated with lower stress and better mood.'},
+  {em:'🍽️',name:'Regular shared meals',space:'Communal dining hall',why:'Fixed mealtimes give the day a rhythm and a moment of belonging.'},
+  {em:'🧺',name:'Gardening & market days',space:'Rooftop garden / market square',why:'Steady, unhurried tasks in daylight with a visible result.'},
+  {em:'🌙',name:'Dark, screen-free sleep',space:'Sleep sanctuary / blackout bedroom',why:'Protects the serotonin → melatonin rhythm and deep sleep.'}]},
+
+{key:'oxytocin',project:{why:`Chosen because AI colleagues and AI companions could quietly replace the small human moments that release oxytocin: touch, warmth, eye contact, eating together. These spaces only work with other people – you cannot use them alone, and phones are out of place in them.`,spaces:['Sauna', 'Warm bath', 'Shared kitchen', 'Music stage'],support:false},short:'bonding · trust',name:'Oxytocin',nick:'The “bonding / trust” hormone',kind:'Neuropeptide hormone · 9 amino acids',accent:'#c29ca3',
+ smiles:'CCC(C)C1C(=O)NC(C(=O)NC(C(=O)NC(CSSCC(C(=O)NC(C(=O)N1)CC2=CC=C(C=C2)O)N)C(=O)N3CCCC3C(=O)NC(CC(C)C)C(=O)NCC(=O)N)CC(=O)N)CCC(=O)N',
+ what:'A small protein released during touch, hugs, eye contact, warm conversation, childbirth and breastfeeding. It makes people feel safe with each other and strengthens bonds – it is the chemistry of closeness. Its ring is held together by a sulphur–sulphur bridge (the two sand-coloured bubbles).',
+ does:['Bonding between partners, friends, parents and babies','Trust and feeling safe with others','Lowers stress responses when we feel supported','Contractions in labour and milk release'],
+ made:'Hypothalamus; released into the blood from the posterior pituitary and also acts directly in the brain',
+ ai:{title:'Supervising AI assistants',text:'If one person supervises a team of AI agents instead of working with colleagues, the small social moments of work disappear: coffee chats, solving a problem together, a pat on the back. Collaboration becomes prompts and approvals, not people. AI companions add frictionless “relationships” without touch or real reciprocity.',
+  signals:['Workdays without a real conversation','Feeling lonely even while “busy”','Preferring easy AI chat over complicated humans']},
+ screens:{title:'Text instead of touch',text:'Messages and feeds carry words and images, but not touch, smell, voice warmth or real eye contact – the cues that most strongly release oxytocin. Phones on the table also pull attention away from the people who are physically present.',
+  signals:['Being together but each on a phone','Fewer hugs and less physical presence','Conflict escalating in text']},
+ caution:'Oxytocin is not a simple “love hormone” – its effects depend on context and can also increase in-group bias. Whether bonding with AI triggers oxytocin like human contact is unknown.',
+ oppIntro:'Spaces for touch, eye contact, care and doing things together.',
+ opposite:[
+  {em:'🍲',name:'Cooking together',space:'Shared neighbourhood kitchen',why:'Shared tasks, tasting, passing plates – cooperation with all senses.'},
+  {em:'💃',name:'Partner & group dance',space:'Dance hall / open-air dance floor',why:'Touch, synchrony and eye contact – among the strongest bonding cues.'},
+  {em:'🎶',name:'Singing in a choir',space:'Choir hall / community music room',why:'Singing together synchronises breathing and builds a feeling of “us”.'},
+  {em:'🧖',name:'Bathing together',space:'Public bathhouse / sauna',why:'Warmth, rest and quiet conversation in a shared, phone-free space.'},
+  {em:'🐐',name:'Caring for animals',space:'Care farm / petting farm',why:'Stroking and caring for animals is linked to bonding and calm.'},
+  {em:'👵',name:'Intergenerational care',space:'Shared playground + elderly home',why:'Children and older people meeting through play, reading and help.'}]},
+
+{key:'endorphin',project:{why:`Chosen because supervising AI is work done sitting still. Endorphins need effort, rhythm and a little discomfort – sport, cold water, laughing out loud together. The dock makes cold-water plunges a natural part of the bridge, and the decks give room to run, jump and play.`,spaces:['Sport deck', 'Trampoline', 'Cold plunge', 'Football pitch'],support:false},short:'relief · glow',name:'Endorphins',nick:'The body’s own painkillers',kind:'Opioid peptides · shown: Met-enkephalin',accent:'#a39fbd',
+ smiles:'NC(Cc1ccc(O)cc1)C(=O)NCC(=O)NCC(=O)NC(Cc1ccccc1)C(=O)NC(CCSC)C(=O)O',
+ what:'Endorphins are the body\'s natural opioids. They soften pain and stress and give the warm glow after hard exercise, deep laughter or a good cry. The model shows Met-enkephalin (Tyr-Gly-Gly-Phe-Met), a small member of the family; β-endorphin is a longer 31-amino-acid chain that starts with the same five.',
+ does:['Reduce pain during and after effort','Calm stress and give a sense of relief and wellbeing','Post-exercise glow (with endocannabinoids)','Bonding through laughter, music and group activity'],
+ made:'Pituitary gland and hypothalamus (β-endorphin); enkephalins in many brain areas and the spinal cord',
+ ai:{title:'Supervising AI assistants',text:'Supervising agents is mental work done sitting still. If AI takes over many active tasks too – errands, navigation, shopping – the moments of physical effort that release endorphins become rarer. Remote AI-mediated teams also mean fewer chances to laugh out loud together.',
+  signals:['Long sitting with little physical strain','Stress without a physical outlet','Laughter as emojis, not as sound']},
+ screens:{title:'Passive and sedentary',text:'Most screen time is spent sitting. Watching others play sport, dance or laugh on video is not the same as doing it: the endorphin release comes from your own effort and from laughing with people in the room.',
+  signals:['Watching sport instead of moving','Tension in neck, back, eyes','Laughing alone at clips']},
+ caution:'The “runner’s high” is probably as much endocannabinoids as endorphins. Screens do not block endorphins; they mostly replace the activities that release them.',
+ oppIntro:'Effort, rhythm, laughter and a bit of healthy discomfort.',
+ opposite:[
+  {em:'🏃',name:'Running & endurance',space:'Running loops / park trails',why:'Sustained effort over 30+ minutes is the classic route to the post-exercise glow.'},
+  {em:'🚣',name:'Rowing & paddling',space:'Rowing club / canal waterfront',why:'Hard, rhythmic and done in sync with a team.'},
+  {em:'🥁',name:'Drumming & group music',space:'Drum circle / rehearsal space',why:'Group music-making raises pain thresholds – a sign of endorphin release.'},
+  {em:'😂',name:'Laughing together',space:'Improv theatre / comedy club',why:'Social laughter has been shown to release endorphins in the brain.'},
+  {em:'🧊',name:'Sauna & cold water',space:'Sauna + cold plunge by the water',why:'Controlled discomfort followed by relief and calm.'},
+  {em:'🤸',name:'Outdoor play & training',space:'Outdoor gym / adult playground',why:'Climbing, swinging, balancing – effort that feels like play.'}]},
+
+{key:'anandamide',project:{why:`Not one of the four programme chemicals (endorphins, serotonin, oxytocin, slower dopamine). It is shown as a supporting molecule: it shares the post-exercise glow with endorphins and helps the body come down from stress, so it backs up the movement and rest spaces rather than having its own.`,spaces:['Sport deck', 'Cold plunge', 'Warm bath', 'Floating forest'],support:true},short:'bliss · ease',name:'Anandamide',nick:'The “bliss” molecule',kind:'Endocannabinoid · fatty-acid messenger',accent:'#a5b892',
+ smiles:'CCCCCC=CCC=CCC=CCC=CCCCC(=O)NCCO',cis:true,
+ what:'Named after the Sanskrit word ānanda, “bliss”. It is the body\'s own cannabis-like messenger, made from fat on demand and broken down within minutes. It turns down stress and pain, lifts mood and helps the brain let go of fear memories. Its long tail has four bends (cis double bonds).',
+ does:['Calms the stress response and anxiety','Mood lift and part of the “runner’s high”','Pain relief and appetite','Helps forget fear and move on'],
+ made:'Made on demand in nerve-cell membranes throughout the brain and body; acts on CB1 & CB2 receptors',
+ ai:{title:'Supervising AI assistants',text:'Being permanently “on call” for agents – notifications that a task failed, needs approval or went wrong – can create low-level, never-ending stress. Chronic stress is linked to weaker endocannabinoid signalling in animal studies. Less movement during the day removes one of its main natural boosters.',
+  signals:['Constant low-level alertness','Hard to switch off in the evening','Less sustained moderate exercise']},
+ screens:{title:'Always-on stimulation',text:'Back-to-back stimulation leaves little time for the calm, unhurried states in which the body recovers. Doom-scrolling feeds the stress system instead of letting it settle.',
+  signals:['Doom-scrolling before sleep','Snacking while scrolling','Feeling wired but tired']},
+ caution:'Anandamide is not the same as THC from cannabis, though both act on CB1 receptors. Direct suppression of anandamide by screens is not established.',
+ oppIntro:'Moderate, steady movement, play and real rest without a feed.',
+ opposite:[
+  {em:'🚴',name:'Cycling & jogging',space:'Green cycling routes',why:'Moderate effort for 30–45 minutes reliably raises anandamide levels.'},
+  {em:'🧘',name:'Yoga & stretching',space:'Open-air yoga deck',why:'Slow breathing and movement settle the stress system.'},
+  {em:'🥾',name:'Hiking in hills',space:'Hiking trails & viewpoints',why:'Long, steady movement in nature with changing views.'},
+  {em:'🛝',name:'Unstructured play',space:'Play landscape for all ages',why:'Play for its own sake – no goal, no score, no feed.'},
+  {em:'🌊',name:'Being near water',space:'Waterfront steps / beach',why:'Watching water and resting without stimulation calms body and mind.'},
+  {em:'🫖',name:'Unhurried rest',space:'Quiet garden / tea room',why:'Time with nothing to react to lets stress actually come down.'}]}
+];
+
+/* ------------------------------------------------------------------
+   CHEMISTRY: SMILES parser + 3D geometry builder
+------------------------------------------------------------------ */
+const EL={H:{r:.31,vdw:1.2,col:[.93,.93,.91],bs:.32},C:{r:.76,vdw:1.7,col:[.55,.58,.58],bs:.58},N:{r:.71,vdw:1.55,col:[.52,.63,.78],bs:.55},O:{r:.66,vdw:1.52,col:[.82,.55,.51],bs:.54},S:{r:1.03,vdw:1.8,col:[.83,.75,.52],bs:.66}};
+const VAL={C:4,N:3,O:2,S:2,H:1};
+
+function parseSmiles(s){
+  const atoms=[],bonds=[],stack=[],ring={};let prev=-1,bo=null,i=0;
+  const add=(a,b,o)=>bonds.push({a,b,o});
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==='('){stack.push(prev);i++;continue}
+    if(ch===')'){prev=stack.pop();i++;continue}
+    if('-=#:'.includes(ch)){bo={'-':1,'=':2,'#':3,':':1.5}[ch];i++;continue}
+    if(ch==='/'||ch==='\\'){i++;continue}
+    if(/[0-9%]/.test(ch)){
+      let num;if(ch==='%'){num=s.substr(i+1,2);i+=3}else{num=ch;i++}
+      if(num in ring){const [a,o]=ring[num];add(a,prev,bo||o||(atoms[a].arom&&atoms[prev].arom?1.5:1));delete ring[num]}
+      else ring[num]=[prev,bo];
+      bo=null;continue}
+    let el,arom=false,hx=null;
+    if(ch==='['){
+      const j=s.indexOf(']',i),t=s.slice(i+1,j);i=j+1;
+      const m=t.match(/^\d*([A-Za-z][a-z]?)@*(H(\d*))?/);el=m[1];
+      if(el[0]===el[0].toLowerCase()){arom=true;el=el[0].toUpperCase()+el.slice(1)}
+      hx=m[2]?(m[3]?+m[3]:1):0;
+    }else{
+      const two=s.substr(i,2);
+      if(two==='Cl'||two==='Br'){el=two;i+=2}else{arom=ch>='a'&&ch<='z';el=ch.toUpperCase();i++}
+    }
+    atoms.push({el,arom,hx});const idx=atoms.length-1;
+    if(prev>=0)add(prev,idx,bo||(arom&&atoms[prev].arom?1.5:1));
+    bo=null;prev=idx;
+  }
+  const heavy=atoms.length;
+  for(let a=0;a<heavy;a++){
+    let nh=atoms[a].hx;
+    if(nh===null){const sum=bonds.reduce((t,b)=>t+((b.a===a||b.b===a)?b.o:0),0);nh=Math.max(0,Math.floor(VAL[atoms[a].el]-sum+.01))}
+    for(let k=0;k<nh;k++){atoms.push({el:'H',arom:false});add(a,atoms.length-1,1)}
+  }
+  return {atoms,bonds,heavy};
+}
+
+function formulaOf(mol){
+  const c={};mol.atoms.forEach(a=>c[a.el]=(c[a.el]||0)+1);
+  const sub=n=>n===1?'':String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+  const order=['C','H',...Object.keys(c).filter(e=>e!=='C'&&e!=='H').sort()];
+  return order.filter(e=>c[e]).map(e=>e+sub(c[e])).join('');
+}
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function embed(mol,opts={}){
+  const A=mol.atoms,n=A.length,nb=A.map(()=>[]),ord=new Map();
+  const key=(i,j)=>i<j?i*n+j:j*n+i;
+  for(const b of mol.bonds){nb[b.a].push(b.b);nb[b.b].push(b.a);ord.set(key(b.a,b.b),b.o)}
+  const order=(i,j)=>ord.get(key(i,j))||0;
+  const isCarbonylC=j=>A[j].el==='C'&&nb[j].some(k=>A[k].el==='O'&&order(j,k)===2);
+  // hybridisation
+  const hyb=A.map((a,i)=>{let mx=0;for(const j of nb[i])mx=Math.max(mx,order(i,j));return mx===3?1:(mx>=1.5||a.arom)?2:3});
+  A.forEach((a,i)=>{if(a.el==='N'&&hyb[i]===3&&nb[i].some(isCarbonylC))hyb[i]=2});
+  const blen=(i,j)=>{const o=order(i,j);return (EL[A[i].el].r+EL[A[j].el].r)*(o===2?.87:o===1.5?.91:o===3?.78:1)};
+  // shortest path a→b not passing through c (for ring sizes)
+  function ringSize(a,b,c){
+    const dist=new Map([[a,0]]),q=[a];
+    while(q.length){const x=q.shift(),d=dist.get(x);if(d>=5)continue;for(const y of nb[x]){if(y===c||dist.has(y))continue;dist.set(y,d+1);if(y===b)return d+3;q.push(y)}}
+    return 0;
+  }
+  const cons=new Map(),angle=new Map();
+  const setCons=(i,j,d,w)=>cons.set(key(i,j),{i,j,d,w});
+  for(const b of mol.bonds)setCons(b.a,b.b,blen(b.a,b.b),1);
+  for(let c=0;c<n;c++){
+    const m=nb[c];if(m.length<2)continue;
+    const pairs=[];for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)pairs.push([m[x],m[y],null]);
+    for(const p of pairs){
+      if(hyb[c]===1){p[2]=180;continue}
+      const rs=ringSize(p[0],p[1],c);
+      if(rs&&rs<=6)p[2]=hyb[c]===2?180*(rs-2)/rs:(rs===5?104:rs===6?111:109.5);
+    }
+    if(hyb[c]===2&&m.length===3){
+      const known=pairs.filter(p=>p[2]!==null),sum=known.reduce((t,p)=>t+p[2],0),free=pairs.length-known.length;
+      pairs.forEach(p=>{if(p[2]===null)p[2]=(360-sum)/free});
+    }else pairs.forEach(p=>{if(p[2]===null)p[2]=hyb[c]===2?120:109.5});
+    for(const [a,b,deg] of pairs){
+      const la=blen(c,a),lb=blen(c,b),t=deg*Math.PI/180;
+      angle.set(c+':'+key(a,b),t);
+      setCons(a,b,Math.sqrt(la*la+lb*lb-2*la*lb*Math.cos(t)),.6);
+    }
+  }
+  // 1-4 distance for a given dihedral (0 = cis, PI = trans)
+  function d14(a,b,c,d,phi){
+    const t1=angle.get(b+':'+key(a,c)),t2=angle.get(c+':'+key(b,d));if(t1==null||t2==null)return null;
+    const la=blen(a,b),lc=blen(b,c),ld=blen(c,d);
+    const P=[la*Math.cos(t1),la*Math.sin(t1),0],Q=[lc-ld*Math.cos(t2),ld*Math.sin(t2)*Math.cos(phi),ld*Math.sin(t2)*Math.sin(phi)];
+    return Math.hypot(P[0]-Q[0],P[1]-Q[1],P[2]-Q[2]);
+  }
+  const torsion=(a,b,c,d,phi)=>{if(a===d||cons.has(key(a,d)))return;const v=d14(a,b,c,d,phi);if(v)setCons(a,d,v,.35)};
+  // planar trans peptide bonds
+  for(const bd of mol.bonds){
+    let C=bd.a,N=bd.b;if(A[C].el!=='C'){[C,N]=[N,C]}
+    if(A[C].el!=='C'||A[N].el!=='N'||hyb[N]!==2||!isCarbonylC(C)||order(C,N)!==1)continue;
+    const O=nb[C].find(k=>A[k].el==='O'&&order(C,k)===2),others=nb[N].filter(k=>k!==C),H=others.find(k=>A[k].el==='H');
+    if(H==null)continue;
+    for(const X of others)torsion(O,C,N,X,X===H?Math.PI:0);
+  }
+  // cis double bonds (anandamide) / planar double bonds
+  for(const bd of mol.bonds){
+    if(bd.o!==2||A[bd.a].el!=='C'||A[bd.b].el!=='C')continue;
+    const ha=nb[bd.a].filter(k=>k!==bd.b),hb=nb[bd.b].filter(k=>k!==bd.a);
+    const inRing=nb[bd.a].some(k=>k!==bd.b&&ringSize(k,bd.b,bd.a)>0);
+    if(inRing)continue;
+    const heavyA=ha.find(k=>A[k].el!=='H'),heavyB=hb.find(k=>A[k].el!=='H');
+    for(const x of ha)for(const y of hb){
+      const sameSide=(x===heavyA)===(y===heavyB);
+      torsion(x,bd.a,bd.b,y,(opts.cis?sameSide:!sameSide)?0:Math.PI);
+    }
+  }
+  // topological distances (to know which pairs need only repulsion)
+  const topo=new Map();
+  for(let s=0;s<n;s++){const dist=new Map([[s,0]]),q=[s];while(q.length){const x=q.shift(),d=dist.get(x);if(d>=3)continue;for(const y of nb[x])if(!dist.has(y)){dist.set(y,d+1);q.push(y)}}for(const [y,d] of dist)if(y>s)topo.set(key(s,y),d)}
+  const rep=[];
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    const k=key(i,j);if(cons.has(k))continue;
+    const td=topo.get(k)||9;
+    rep.push([i,j,(EL[A[i].el].vdw+EL[A[j].el].vdw)*(td===3?.62:.8)]);
+  }
+  const C=[...cons.values()];
+  // position-based relaxation in 4D, then squeeze to 3D
+  const D=4,X=new Float64Array(n*D),rand=rng(opts.seed||7),box=1.6*Math.cbrt(n)+1.5;
+  for(let i=0;i<n*D;i++)X[i]=(rand()*2-1)*box;
+  const dx=new Float64Array(D);
+  function apply(i,j,d,w,repOnly){
+    let r2=0;for(let k=0;k<D;k++){dx[k]=X[j*D+k]-X[i*D+k];r2+=dx[k]*dx[k]}
+    if(repOnly&&r2>=d*d)return;
+    const r=Math.sqrt(r2)||1e-6,f=w*.5*(r-d)/r;
+    for(let k=0;k<D;k++){X[i*D+k]+=f*dx[k];X[j*D+k]-=f*dx[k]}
+  }
+  const iters=opts.iters||2600;
+  for(let it=0;it<iters;it++){
+    for(const c of C)apply(c.i,c.j,c.d,c.w,false);
+    if(it>40)for(const r of rep)apply(r[0],r[1],r[2],.35,true);
+    if(it>iters*.45)for(let i=0;i<n;i++)X[i*D+3]*=.86;
+  }
+  // centre & principal-axis alignment (longest axis horizontal)
+  const P=[];let cx=0,cy=0,cz=0;
+  for(let i=0;i<n;i++){P.push([X[i*D],X[i*D+1],X[i*D+2]]);cx+=X[i*D];cy+=X[i*D+1];cz+=X[i*D+2]}
+  cx/=n;cy/=n;cz/=n;P.forEach(p=>{p[0]-=cx;p[1]-=cy;p[2]-=cz});
+  // principal axes: longest → x, second → y, flattest → z (faces the camera)
+  const cov=[[0,0,0],[0,0,0],[0,0,0]];P.forEach(p=>{for(let a=0;a<3;a++)for(let b=0;b<3;b++)cov[a][b]+=p[a]*p[b]});
+  const axis=(skip)=>{let v=[.6,.5,.4];for(let k=0;k<60;k++){for(const s of skip){const d=v[0]*s[0]+v[1]*s[1]+v[2]*s[2];v=v.map((x,i)=>x-d*s[i])}
+    v=[0,1,2].map(a=>cov[a][0]*v[0]+cov[a][1]*v[1]+cov[a][2]*v[2]);const l=Math.hypot(...v)||1;v=v.map(x=>x/l)}return v};
+  const e1=axis([]),e2=axis([e1]),e3=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+  return P.map(p=>[e1,e2,e3].map(e=>p[0]*e[0]+p[1]*e[1]+p[2]*e[2]));
+}
+
+/* ------------------------------------------------------------------
+   WEBGL RENDERER
+------------------------------------------------------------------ */
+const canvas=document.getElementById('view'),gl=canvas.getContext('webgl',{antialias:true,alpha:false});
+if(!gl){canvas.outerHTML='<p>Your browser does not support WebGL. Try a current Chrome, Edge, Firefox or Safari.</p>';return}
+const VSH=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 nm;varying vec3 N;void main(){N=mat3(nm)*n;gl_Position=mvp*vec4(p,1.);}`;
+const FSH=`precision mediump float;uniform vec3 color;uniform float bub;varying vec3 N;void main(){vec3 nn=normalize(N);vec3 L=normalize(vec3(-.4,.7,1.));float d=max(dot(nn,L),0.);vec3 H=normalize(L+vec3(0.,0.,1.));float sp=pow(max(dot(nn,H),0.),24.);if(bub>.5){float fr=pow(1.-abs(nn.z),2.2);float hl=pow(max(dot(nn,H),0.),50.);vec3 c=mix(color*.78,mix(color,vec3(1.),.35),(1.-fr)*.8)*(.8+.3*d)+vec3(1.)*hl;gl_FragColor=vec4(c,.2+.72*fr+.6*hl);return;}vec3 c=color*(.48+.55*d)+vec3(.1)*sp;gl_FragColor=vec4(c,1.);}`;
+function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
+const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,VSH));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FSH));gl.linkProgram(prog);gl.useProgram(prog);
+const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),mvp:gl.getUniformLocation(prog,'mvp'),nm:gl.getUniformLocation(prog,'nm'),color:gl.getUniformLocation(prog,'color'),bub:gl.getUniformLocation(prog,'bub')};
+function mesh(v,nr,ix){const b={};for(const [k,data] of [['v',v],['n',nr],['i',ix]]){b[k]=gl.createBuffer();const T=k==='i'?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER;gl.bindBuffer(T,b[k]);gl.bufferData(T,new (k==='i'?Uint16Array:Float32Array)(data),gl.STATIC_DRAW)}b.count=ix.length;return b}
+function sphere(lat=18,lon=26){const v=[],n=[],ix=[];for(let y=0;y<=lat;y++){const th=y*Math.PI/lat;for(let x=0;x<=lon;x++){const ph=x*2*Math.PI/lon,px=Math.sin(th)*Math.cos(ph),py=Math.cos(th),pz=Math.sin(th)*Math.sin(ph);v.push(px,py,pz);n.push(px,py,pz)}}for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;ix.push(a,b,a+1,b,b+1,a+1)}return mesh(v,n,ix)}
+function cylinder(seg=16){const v=[],n=[],ix=[];for(let y=0;y<=1;y++)for(let i=0;i<=seg;i++){const a=i*2*Math.PI/seg,x=Math.cos(a),z=Math.sin(a);v.push(x,y-.5,z);n.push(x,0,z)}for(let i=0;i<seg;i++){const a=i,b=i+seg+1;ix.push(a,b,a+1,a+1,b,b+1)}return mesh(v,n,ix)}
+const SPH=sphere(),CYL=cylinder();
+const ident=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+const translate=(x,y,z)=>{const m=ident();m[12]=x;m[13]=y;m[14]=z;return m};
+const scale=(x,y,z)=>{const m=ident();m[0]=x;m[5]=y;m[10]=z;return m};
+function perspective(f0,asp,nr,fr){const f=1/Math.tan(f0/2),nf=1/(nr-fr);return[f/asp,0,0,0,0,f,0,0,0,0,(fr+nr)*nf,-1,0,0,2*fr*nr*nf,0]}
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]};
+const ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]};
+function stick(A,B,r){const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],len=Math.hypot(dx,dy,dz);return mul(translate((A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2),mul(ry(Math.atan2(dx,dz)),mul(rx(Math.acos(Math.max(-1,Math.min(1,dy/len)))),scale(r,len,r))))}
+function draw(m,model,color,vp,rot,bub=0){gl.uniform1f(loc.bub,bub);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.n);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
+  gl.uniformMatrix4fv(loc.mvp,false,new Float32Array(mul(vp,model)));gl.uniformMatrix4fv(loc.nm,false,new Float32Array(mul(rot,model)));
+  gl.uniform3fv(loc.color,color);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
+}
+
+/* ------------------------------------------------------------------
+   STATE
+------------------------------------------------------------------ */
+const cache={};
+function getModel(d){
+  if(!cache[d.key]){const mol=parseSmiles(d.smiles);cache[d.key]={mol,pos:embed(mol,{cis:d.cis}),formula:formulaOf(mol)}}
+  return cache[d.key];
+}
+let cur=DB[0],style='ball',showH=true,auto=true,tab='ai',rotX=-.3,rotY=.4,zoom=1,drag=false,list=[],fitR=6;
+const pointers=new Map();let pinch0=0;
+
+function buildList(){
+  const {mol,pos}=getModel(cur),A=mol.atoms,out=[];
+  const vis=i=>showH||A[i].el!=='H';
+  const bondR=style==='stick'?.17:.06,bubbles=style!=='stick';
+  let R=0;
+  A.forEach((a,i)=>{if(!vis(i))return;const e=EL[a.el];const r=style==='fill'?e.vdw:style==='stick'?.17:e.bs;R=Math.max(R,Math.hypot(...pos[i])+r);
+    out.push([SPH,mul(translate(...pos[i]),scale(r,r,r)),e.col,bubbles,pos[i]])});
+  {
+    const nb=A.map(()=>[]);mol.bonds.forEach(b=>{nb[b.a].push(b.b);nb[b.b].push(b.a)});
+    for(const b of mol.bonds){
+      if(!vis(b.a)||!vis(b.b))continue;
+      const P=pos[b.a],Q=pos[b.b],M=[(P[0]+Q[0])/2,(P[1]+Q[1])/2,(P[2]+Q[2])/2];
+      const ca=EL[A[b.a].el].col,cb=EL[A[b.b].el].col;
+      // half-bonds coloured by atom (lighter tint)
+      const tint=c=>bubbles?[.6,.63,.62]:c.map(x=>x*.75+.18);
+      const halves=(p,q,r)=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];out.push([CYL,stick(p,m,r),tint(ca)]);out.push([CYL,stick(m,q,r),tint(cb)])};
+      if(b.o===1||style==='stick'){halves(P,Q,bondR);continue}
+      // offset direction: towards a neighbour (inside ring for aromatic)
+      const k=nb[b.a].find(x=>x!==b.b&&A[x].el!=='H'&&(b.o!==1.5||A[x].arom))??nb[b.b].find(x=>x!==b.a&&A[x].el!=='H')??nb[b.a].find(x=>x!==b.b);
+      const v=[Q[0]-P[0],Q[1]-P[1],Q[2]-P[2]],vl=Math.hypot(...v);v.forEach((x,i)=>v[i]=x/vl);
+      let w=k!=null?[pos[k][0]-M[0],pos[k][1]-M[1],pos[k][2]-M[2]]:[0,0,1];
+      const dp=w[0]*v[0]+w[1]*v[1]+w[2]*v[2];w=w.map((x,i)=>x-dp*v[i]);const wl=Math.hypot(...w)||1;w=w.map(x=>x/wl);
+      if(b.o===2){
+        const o=.12,r=bubbles?.05:.075;
+        halves(P.map((x,i)=>x-w[i]*o*.6),Q.map((x,i)=>x-w[i]*o*.6),r);
+        halves(P.map((x,i)=>x+w[i]*o*1.1),Q.map((x,i)=>x+w[i]*o*1.1),r);
+      }else{ // aromatic: full bond + short inner dashed-looking one
+        halves(P,Q,bondR);
+        const s=.22,o=.26;
+        const P2=P.map((x,i)=>x+v[i]*vl*s+w[i]*o),Q2=Q.map((x,i)=>x-v[i]*vl*s+w[i]*o);
+        out.push([CYL,stick(P2,Q2,.055),tint(ca)]);
+      }
+    }
+  }
+  list=out;fitR=Math.max(R,3);
+}
+
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);gl.viewport(0,0,canvas.width,canvas.height)}
+new ResizeObserver(resize).observe(canvas);resize();
+
+function frame(){
+  gl.clearColor(...bg,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const asp=canvas.width/Math.max(1,canvas.height),fov=.75;
+  const fitH=fitR/Math.sin(fov/2),fitW=fitR/Math.sin(Math.atan(Math.tan(fov/2)*asp));
+  const dist=Math.max(fitH,fitW)*1.02/zoom;
+  const proj=perspective(fov,asp,.1,dist+fitR*4),rot=mul(rx(rotX),ry(rotY)),vp=mul(proj,mul(translate(0,0,-dist),rot));
+  gl.disable(gl.BLEND);gl.depthMask(true);
+  for(const it of list)if(!it[3])draw(it[0],it[1],it[2],vp,rot);
+  const zOf=p=>{const q=mul(rot,translate(...p));return q[14]};
+  const bl=list.filter(it=>it[3]).map(it=>[zOf(it[4]),it]).sort((a,b)=>a[0]-b[0]);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);
+  for(const [,it] of bl)draw(it[0],it[1],it[2],vp,rot,1);
+  gl.disable(gl.CULL_FACE);gl.depthMask(true);
+  if(auto&&!drag)rotY+=.004;
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------------
+   UI
+------------------------------------------------------------------ */
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search),EMBED=Q.has('embed')||location.hash==='#embed';
+if(EMBED){document.documentElement.classList.add('embed');$('emb').hidden=false;$('embStyle').hidden=false;
+  if(Q.get('text')==='0')document.documentElement.classList.add('notext');
+  if(Q.get('picker')==='0')$('embPick').style.visibility='hidden';
+  if(Q.get('theme'))document.documentElement.dataset.theme=Q.get('theme');}
+$('embPick').innerHTML=DB.map(d=>`<button data-k="${d.key}" aria-pressed="false"><i style="background:${d.accent}"></i>${d.name}</button>`).join('');
+$('picker').innerHTML=DB.map(d=>`<button class="mod" data-k="${d.key}" aria-pressed="false"><b><i style="background:${d.accent}"></i>${d.name}</b><span>${d.short}</span></button>`).join('');
+let bg=[.9,.91,.89];
+function paint(){const h=getComputedStyle(document.documentElement).getPropertyValue('--stage').trim().replace('#','');bg=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255)}
+paint();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const press=(sel,test)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',String(test(b))));
+
+function renderText(){
+  const d=cur,f=d[tab];
+  $('kind').textContent=d.kind;$('name').textContent=d.name;$('nick').textContent=d.nick;$('what').textContent=d.what;
+  $('does').innerHTML=d.does.map(x=>`<li>${x}</li>`).join('');
+  $('made').textContent=d.made;
+  $('why').textContent=d.project.why;
+  $('spaces').innerHTML=d.project.spaces.map(x=>`<span${d.project.support?' class="off"':''}>${x}</span>`).join('');
+  const {mol,formula}=getModel(d);$('formula').textContent=formula;
+  $('atomcount').textContent=`${mol.atoms.length} (${mol.heavy} heavy)`;
+  $('hint').textContent=`${d.name} · ${formula} · ${d.nick}`;
+  $('ftitle').textContent=f.title;$('ftext').textContent=f.text;
+  $('fsignals').innerHTML=f.signals.map(s=>`<li>${s}</li>`).join('');
+  $('caution').innerHTML='<b>Scientific caution:</b> '+d.caution;
+  $('oppintro').textContent=d.oppIntro;
+  $('cards').innerHTML=d.opposite.map(o=>`<article class="card"><div class="em">${o.em}</div><b>${o.name}</b><div class="space">${o.space}</div><p>${o.why}</p></article>`).join('');
+  press('#picker .mod',b=>b.dataset.k===d.key);
+  press('#embPick button',b=>b.dataset.k===d.key);
+  $('embName').textContent=d.name;$('embNick').textContent=d.nick;$('embWhy').textContent=d.project.why;
+  $('embTags').innerHTML=$('spaces').innerHTML;
+  press('#tabs button',b=>b.dataset.t===tab);
+}
+function select(k){cur=DB.find(d=>d.key===k);zoom=1;buildList();renderText()}
+
+$('picker').addEventListener('click',e=>{const b=e.target.closest('.mod');if(b)select(b.dataset.k)});
+$('embPick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.k)});
+$('embStyle').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;press('#embStyle button',x=>x.dataset.s===style);press('#style button',x=>x.dataset.s===style);buildList()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;renderText()}});
+$('style').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;press('#style button',x=>x===b);buildList()});
+$('hyd').onchange=e=>{showH=e.target.checked;buildList()};
+$('spin').onchange=e=>{auto=e.target.checked};
+$('reset').onclick=()=>{rotX=-.3;rotY=.4;zoom=1};
+
+canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);drag=true;
+  if(pointers.size===2){const [a,b]=[...pointers.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const [px,py]=pointers.get(e.pointerId);
+  if(pointers.size===1){rotY+=(e.clientX-px)*.008;rotX+=(e.clientY-py)*.008;rotX=Math.max(-1.55,Math.min(1.55,rotX))}
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pointers.size===2){const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0){zoom=Math.max(.5,Math.min(4,zoom*d/pinch0))}pinch0=d}});
+const up=e=>{pointers.delete(e.pointerId);if(!pointers.size)drag=false;pinch0=0};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom*(e.deltaY>0?.92:1.08)))},{passive:false});
+
+select(DB.some(d=>d.key===Q.get('m'))?Q.get('m'):'dopamine');
+if(Q.get('style')&&['ball','fill','stick'].includes(Q.get('style'))){style=Q.get('style');press('#style button,#embStyle button',x=>x.dataset.s===style);buildList()}
+if(Q.get('spin')==='0'){auto=false;$('spin').checked=false}
+requestAnimationFrame(frame);
+// pre-compute the bigger molecules while the user reads
+setTimeout(()=>DB.forEach(d=>getModel(d)),300);
+window.__fg={DB,getModel};
+})();
+</script>
+</body>
+</html>
