@@ -527,8 +527,12 @@ function frame(){
   gl.clearColor(...bg,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const asp=canvas.width/Math.max(1,canvas.height),fov=.75;
   const fitH=fitR/Math.sin(fov/2),fitW=fitR/Math.sin(Math.atan(Math.tan(fov/2)*asp));
-  const dist=Math.max(fitH,fitW)*1.02/zoom;
-  const proj=perspective(fov,asp,.1,dist+fitR*4),rot=mul(rx(rotX),ry(rotY)),vp=mul(proj,mul(translate(0,0,-dist),rot));
+  const card0=EMBED&&document.querySelector('.emb-card'),narrow=card0&&card0.offsetWidth&&canvas.clientWidth>620?(canvas.clientWidth-card0.offsetWidth-20)/canvas.clientWidth:1;
+  const dist=Math.max(fitH,fitW/Math.max(.72,narrow))*1.02/zoom;
+  // embed: when the text card is showing, slide the molecule into the free space on the right
+  const card=document.querySelector('.emb-card'),cw=EMBED&&card&&card.offsetWidth?card.offsetWidth+20:0,cssW=canvas.clientWidth||1;
+  const shift=cw&&cssW>620?Math.min(.5,cw/cssW):0;
+  const proj=mul(translate(shift,0,0),perspective(fov,asp,.1,dist+fitR*4)),rot=mul(rx(rotX),ry(rotY)),vp=mul(proj,mul(translate(0,0,-dist),rot));
   gl.disable(gl.BLEND);gl.depthMask(true);
   for(const it of list)if(!it[3])draw(it[0],it[1],it[2],vp,rot);
   const zOf=p=>{const q=mul(rot,translate(...p));return q[14]};
